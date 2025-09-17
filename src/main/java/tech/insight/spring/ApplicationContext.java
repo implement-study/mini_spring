@@ -2,19 +2,14 @@ package tech.insight.spring;
 
 import java.io.File;
 import java.io.IOException;
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
+import java.lang.reflect.*;
 import java.net.URL;
 import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.SimpleFileVisitor;
 import java.nio.file.attribute.BasicFileAttributes;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 /**
  * @author gongxuanzhangmelt@gmail.com
@@ -98,7 +93,15 @@ public class ApplicationContext {
     private void autowiredBean(Object bean, BeanDefinition beanDefinition) throws IllegalAccessException {
         for (Field autowriedField : beanDefinition.getAutowiredFields()) {
             autowriedField.setAccessible(true);
-            autowriedField.set(bean, getBean(autowriedField.getType()));
+            if (Collection.class.isAssignableFrom(autowriedField.getType())) {
+                Type genericType = autowriedField.getGenericType();
+                if (genericType instanceof ParameterizedType parameterizedType) {
+                    Type actualTypeArgument = parameterizedType.getActualTypeArguments()[0];
+                    autowriedField.set(bean, getBeans((Class<?>) actualTypeArgument));
+                }
+            } else {
+                autowriedField.set(bean, getBean(autowriedField.getType()));
+            }
         }
     }
 
